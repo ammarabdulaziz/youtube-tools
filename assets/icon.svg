@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#0d9488"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">YT</text>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFA164"/><stop offset="1" stop-color="#FC6A1C"/></linearGradient></defs>
+  <rect width="64" height="64" rx="15" fill="url(#g)"/>
+  <path d="M20 18H44L32 35Z" fill="#0C0C0C" stroke="#0C0C0C" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M19 47H45" stroke="#0C0C0C" stroke-width="5.6" stroke-linecap="round"/>
 </svg>

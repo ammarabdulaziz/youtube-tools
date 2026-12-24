@@ -1,0 +1,8 @@
+<resources>
+    <color name="paper">#EBEBEA</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorAccent">#FC7830</item>
+        <item name="android:windowSplashScreenBackground" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="31">@color/paper</item>
+    </style>
+</resources>
