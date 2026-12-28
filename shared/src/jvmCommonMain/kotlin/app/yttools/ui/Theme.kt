@@ -5,15 +5,17 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -21,64 +23,101 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.yttools.res.Res
-import app.yttools.res.urbanist
+import app.yttools.res.roboto
+import kotlin.random.Random
 import org.jetbrains.compose.resources.Font
 
-/** Every color in the app. Sampled from the reference: warm grey paper, ink, one orange, soft peach and sky light. */
-object Tone {
-    val canvas = Color(0xFFEBEBEA)
-    val panel = Color(0xFFFBFBFA)
-    val raised = Color(0xFFFFFFFF)
-    val sunken = Color(0xFFF1F1EF)
-    val line = Color(0xFFE5E5E2)
-    val ink = Color(0xFF0C0C0C)
-    val soft = Color(0xFF66655F)
-    val faint = Color(0xFF85847D)
-    val accent = Color(0xFFFC7830)
-    val accentWash = Color(0xFFFCE7DA)
-    val accentText = Color(0xFFB04A10)
-    val good = Color(0xFF14784B)
-    val goodWash = Color(0xFFD9F1E5)
-    val bad = Color(0xFFB3301A)
-    val badWash = Color(0xFFFBE3DC)
-    val peach = Color(0xFFFBDCC8)
-    val sky = Color(0xFFDDE8F5)
-}
+/** Every color in the app. White or black paper, grey grain, thin outlines and one coral. */
+@Immutable
+class Palette(
+    val dark: Boolean,
+    val canvas: Color, val panel: Color, val raised: Color, val sunken: Color,
+    /** Drawn outlines, and the quieter outline around controls. */
+    val line: Color, val hair: Color,
+    val ink: Color, val soft: Color, val faint: Color,
+    /** The main button and picked tiles: black on white, light grey on black. */
+    val solid: Color, val onSolid: Color, val onSolidSoft: Color,
+    val accent: Color, val accentText: Color, val wash: Color, val washSoft: Color,
+    val bad: Color, val badWash: Color,
+    /** The faint floor grid behind the drawings. */
+    val grid: Color,
+)
 
-class Type(private val family: FontFamily) {
-    private fun s(size: Int, line: Int, w: FontWeight, track: Double = 0.0) = TextStyle(fontFamily = family, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = track.em, color = Tone.ink)
-    val display = s(36, 40, FontWeight.Medium, -0.02)
-    val title = s(24, 29, FontWeight.Medium, -0.01)
-    val heading = s(18, 23, FontWeight.SemiBold)
-    val body = s(16, 23, FontWeight.Medium)
+val Light = Palette(
+    dark = false,
+    canvas = Color(0xFFFFFFFF), panel = Color(0xFFF4F4F4), raised = Color(0xFFFFFFFF), sunken = Color(0xFFE8E8E8),
+    line = Color(0xFF2D2D2D), hair = Color(0xFFC4C4C4),
+    ink = Color(0xFF2D2D2D), soft = Color(0xFF696969), faint = Color(0xFF747474),
+    solid = Color(0xFF2D2D2D), onSolid = Color.White, onSolidSoft = Color(0xFFBDBDBD),
+    accent = Color(0xFFE66E6E), accentText = Color(0xFFBC3F3F), wash = Color(0xFFF6DDDD), washSoft = Color(0xFFFBEDEC),
+    bad = Color(0xFFB3302C), badWash = Color(0xFFFBE9E8), grid = Color(0xFFEFEFEF),
+)
+
+val Dark = Palette(
+    dark = true,
+    canvas = Color(0xFF0E0E0E), panel = Color(0xFF191919), raised = Color(0xFF232323), sunken = Color(0xFF2E2E2E),
+    line = Color(0xFF9C9C9C), hair = Color(0xFF4C4C4C),
+    ink = Color(0xFFF5F5F5), soft = Color(0xFFA6A6A6), faint = Color(0xFF929292),
+    solid = Color(0xFFE6E6E6), onSolid = Color(0xFF1C1C1C), onSolidSoft = Color(0xFF595959),
+    accent = Color(0xFFE66E6E), accentText = Color(0xFFF19090), wash = Color(0xFF452727), washSoft = Color(0xFF2B1C1C),
+    bad = Color(0xFFFF9C96), badWash = Color(0xFF331C1B), grid = Color(0xFF1D1D1D),
+)
+
+private val LocalPalette = staticCompositionLocalOf { Light }
+val Tone: Palette @Composable @ReadOnlyComposable get() = LocalPalette.current
+
+class Type(private val family: FontFamily, private val ink: Color) {
+    private fun s(size: Int, line: Int, w: FontWeight, track: Double = 0.0) = TextStyle(fontFamily = family, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = track.em, color = ink)
+    val hero = s(52, 60, FontWeight.Bold, -0.01)
+    val display = s(38, 44, FontWeight.Bold, -0.01)
+    val title = s(25, 31, FontWeight.Bold)
+    val heading = s(18, 24, FontWeight.Bold)
+    val body = s(16, 24, FontWeight.Normal)
     val label = s(15, 20, FontWeight.SemiBold)
-    val small = s(14, 19, FontWeight.Medium)
+    val small = s(14, 20, FontWeight.Normal)
 }
 
 val LocalType = staticCompositionLocalOf<Type> { error("AppTheme missing") }
 
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
-    val family = FontFamily(listOf(FontWeight.Medium, FontWeight.SemiBold).map {
-        Font(Res.font.urbanist, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+fun AppTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val tone = if (dark) Dark else Light
+    val family = FontFamily(listOf(FontWeight.Normal, FontWeight.SemiBold, FontWeight.Bold).map {
+        Font(Res.font.roboto, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
     })
-    val type = Type(family)
-    MaterialTheme(colorScheme = lightColorScheme(primary = Tone.ink, onPrimary = Color.White, background = Tone.canvas, surface = Tone.panel, onSurface = Tone.ink, secondary = Tone.accent, error = Tone.bad)) {
+    val type = Type(family, tone.ink)
+    val scheme = if (dark) darkColorScheme(primary = tone.accent, background = tone.canvas, surface = tone.panel, onSurface = tone.ink, secondary = tone.accent, error = tone.bad)
+        else lightColorScheme(primary = tone.accent, background = tone.canvas, surface = tone.panel, onSurface = tone.ink, secondary = tone.accent, error = tone.bad)
+    MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
+            LocalPalette provides tone,
             LocalType provides type,
             LocalTextStyle provides type.body,
-            LocalContentColor provides Tone.ink,
-            LocalTextSelectionColors provides TextSelectionColors(Tone.accent, Tone.accent.copy(alpha = 0.25f)),
+            LocalContentColor provides tone.ink,
+            LocalTextSelectionColors provides TextSelectionColors(tone.accent, tone.accent.copy(alpha = 0.3f)),
             content = content,
         )
     }
 }
 
-/** The page backdrop: grey paper with warm light from the top right and cool light from below. */
-fun Modifier.paper() = drawBehind {
-    drawRect(Tone.canvas)
-    val r = maxOf(size.width, size.height)
-    drawRect(Brush.radialGradient(listOf(Tone.peach.copy(alpha = 0.85f), Tone.peach.copy(alpha = 0f)), Offset(size.width * 0.95f, size.height * 0.06f), r * 0.5f))
-    drawRect(Brush.radialGradient(listOf(Tone.sky.copy(alpha = 0.9f), Tone.sky.copy(alpha = 0f)), Offset(0f, size.height * 0.55f), r * 0.45f))
-    drawRect(Brush.radialGradient(listOf(Tone.peach.copy(alpha = 0.5f), Tone.peach.copy(alpha = 0f)), Offset(size.width, size.height), r * 0.4f))
+/** Fine speckle, made once and tiled over every grey, black and coral surface. */
+val grain: ShaderBrush by lazy { ShaderBrush(ImageShader(speckle, TileMode.Repeated, TileMode.Repeated)) }
+
+private val finer = HashMap<Float, ShaderBrush>()
+/** The same grain for a drawing that is scaled up by [k], so the specks keep their size. */
+fun grainAt(k: Float) = finer.getOrPut(k) { ShaderBrush(ImageShader(speckle, TileMode.Repeated, TileMode.Repeated)).apply { transform = Matrix().apply { scale(1 / k, 1 / k) } } }
+
+private val speckle by lazy {
+    val side = 256
+    val tile = ImageBitmap(side, side)
+    val canvas = Canvas(tile)
+    val random = Random(7)
+    for (c in listOf(Color.Black.copy(alpha = 0.045f), Color.White.copy(alpha = 0.06f), Color.Black.copy(alpha = 0.03f), Color.White.copy(alpha = 0.03f))) {
+        val dots = List(11_000) { Offset(random.nextInt(side) + 0.5f, random.nextInt(side) + 0.5f) }
+        canvas.drawPoints(PointMode.Points, dots, Paint().apply { color = c; strokeWidth = 1.6f })
+    }
+    tile
 }
+
+/** A flat color with grain on it. Clip first. */
+fun Modifier.plate(color: Color, grit: Float = 0.6f) = drawBehind { drawRect(color); if (color.alpha > 0f) drawRect(grain, alpha = grit) }

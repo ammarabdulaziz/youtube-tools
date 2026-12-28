@@ -11,6 +11,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -40,7 +47,7 @@ private fun Head(m: AppModel, v: VideoInfo, compact: Boolean = false) = Column(v
         Column { Text(v.title, style = LocalType.current.title, maxLines = 3, overflow = TextOverflow.Ellipsis); Text(meta, color = Tone.soft, modifier = Modifier.padding(top = 4.dp)) }
     }
     if (playlistIdIn(m.source) != null) Btn("Open the whole playlist", { m.open("https://www.youtube.com/playlist?list=" + playlistIdIn(m.source)!!, true) }, icon = Icons.ListVideo, look = Look.LIGHT)
-    if (v.live) Panel(color = Tone.accentWash) { Text("This is a live or upcoming stream. Downloads work once it has ended.") }
+    if (v.live) Panel(color = Tone.washSoft) { Text("This is a live or upcoming stream. Downloads work once it has ended.") }
     Choices(Tool.entries.toList(), m.tool, { it.label }) { m.tool = it }
 }
 
@@ -112,14 +119,31 @@ private fun AudioTool(m: AppModel, v: VideoInfo) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RangePicker(duration: Double, start: Double, end: Double, onChange: (Double, Double) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    RangeSlider(
-        start.toFloat()..end.toFloat(), { r -> if (r.endInclusive - r.start >= 0.5f) onChange(r.start.toDouble(), r.endInclusive.toDouble()) }, valueRange = 0f..duration.toFloat().coerceAtLeast(1f),
-        colors = SliderDefaults.colors(thumbColor = Tone.ink, activeTrackColor = Tone.accent, inactiveTrackColor = Tone.line),
-    )
+    val tone = Tone
+    val whole = duration.toFloat().coerceAtLeast(1f)
+    Stopwatch(start.toFloat() / whole, end.toFloat() / whole, if (LocalWide.current) 124.dp else 132.dp, Modifier.align(Alignment.CenterHorizontally))
+    // The track and knobs are drawn here. The clear slider on top of them handles touch, keys and screen readers.
+    Box(Modifier.drawBehind { rangeTrack(tone, start.toFloat() / whole, end.toFloat() / whole) }) {
+        val clear = Color.Transparent
+        RangeSlider(
+            start.toFloat()..end.toFloat(), { r -> if (r.endInclusive - r.start >= 0.5f) onChange(r.start.toDouble(), r.endInclusive.toDouble()) }, valueRange = 0f..whole,
+            colors = SliderDefaults.colors(clear, clear, clear, clear, clear),
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         TimeField("Start", start, Modifier.weight(1f)) { onChange(it.coerceIn(0.0, end - 0.5), end) }
         TimeField("End", end, Modifier.weight(1f)) { onChange(start, it.coerceIn(start + 0.5, duration)) }
     }
+}
+
+private fun DrawScope.rangeTrack(tone: Palette, from: Float, to: Float) {
+    // Material keeps its two-point-wide knobs inside the track, so positions start and end one point in.
+    val inset = 2.dp.toPx(); val span = size.width - inset * 2; val a = inset + span * from; val b = inset + span * to
+    val h = 14.dp.toPx(); val y = center.y - h / 2; val r = CornerRadius(h / 2); val hair = 1.1.dp.toPx()
+    drawRoundRect(tone.raised, Offset(0f, y), Size(size.width, h), r); drawRoundRect(tone.hair, Offset(0f, y), Size(size.width, h), r, style = Stroke(hair))
+    drawRoundRect(tone.accent, Offset(a, y), Size(b - a, h), r); drawRoundRect(grain, Offset(a, y), Size(b - a, h), r)
+    val knob = 12.dp.toPx()
+    for (x in listOf(a, b)) { val c = Offset(x.coerceIn(knob, size.width - knob), center.y); drawCircle(Color.White, knob, c); drawCircle(if (tone.dark) Light.ink else tone.line, knob, c, style = Stroke(hair)); drawCircle(tone.accent, knob * 0.3f, c) }
 }
 
 @Composable
@@ -225,7 +249,7 @@ private fun InfoTool(m: AppModel, v: VideoInfo) {
             else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (c.isEmpty()) "No comments, or they are turned off" else "Top ${c.size} comments", style = LocalType.current.heading, modifier = Modifier.weight(1f))
-                    if (c.isNotEmpty()) IconBtn(Icons.FileDown, "Save comments as CSV", { m.saveText(safeName(v.title) + " comments.csv", csv(listOf(listOf("Author", "Comment", "Likes", "When")) + c.map { listOf(it.author, it.text, it.likes, it.time) })) }, bg = Tone.sunken)
+                    if (c.isNotEmpty()) IconBtn(Icons.FileDown, "Save comments as CSV", { m.saveText(safeName(v.title) + " comments.csv", csv(listOf(listOf("Author", "Comment", "Likes", "When")) + c.map { listOf(it.author, it.text, it.likes, it.time) })) })
                 }
                 c.forEachIndexed { i, x ->
                     if (i > 0) Rule()
@@ -241,7 +265,7 @@ private fun InfoTool(m: AppModel, v: VideoInfo) {
 }
 
 @Composable
-private fun CopyHead(title: String, onCopy: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) { Text(title, style = LocalType.current.heading, modifier = Modifier.weight(1f)); IconBtn(Icons.Copy, "Copy ${title.lowercase()}", onCopy, bg = Tone.sunken) }
+private fun CopyHead(title: String, onCopy: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) { Text(title, style = LocalType.current.heading, modifier = Modifier.weight(1f)); IconBtn(Icons.Copy, "Copy ${title.lowercase()}", onCopy) }
 
 @Composable
 private fun TranscriptTool(m: AppModel, v: VideoInfo) {
@@ -259,9 +283,8 @@ private fun TranscriptTool(m: AppModel, v: VideoInfo) {
     val paras = remember(cues) { cues?.let(Captions::paragraphs).orEmpty() }
     val shown = remember(cues, find) { if (find.isBlank()) paras else cues.orEmpty().filter { it.text.contains(find.trim(), true) } }
     val name = safeName(v.title) + (track?.code?.let { " ($it)" } ?: "")
-    val pad = if (LocalWide.current) 32.dp else 18.dp
     Column(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = pad, end = pad, top = if (LocalWide.current) 34.dp else 14.dp, bottom = 24.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = edge, end = edge, top = topEdge, bottom = 24.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(bottom = 16.dp)) {
                     BackBar(m); Head(m, v, compact = true)
@@ -272,7 +295,7 @@ private fun TranscriptTool(m: AppModel, v: VideoInfo) {
                             Choice("Times", times, { times = !times }, Modifier.heightIn(min = 48.dp))
                         }
                         if (langs) LanguagePicker(v.captions, track) { track = it; langs = false }
-                        Field(find, { find = it }, "Search the transcript", Modifier.fillMaxWidth(), Icons.Search, trailing = { if (find.isNotEmpty()) IconBtn(Icons.X, "Clear search", { find = "" }, bg = androidx.compose.ui.graphics.Color.Transparent) })
+                        Field(find, { find = it }, "Search the transcript", Modifier.fillMaxWidth(), Icons.Search, trailing = { if (find.isNotEmpty()) IconBtn(Icons.X, "Clear search", { find = "" }, bg = Color.Transparent) })
                         if (find.isNotBlank() && cues != null) Text("${shown.size} matches", style = LocalType.current.small, color = Tone.soft)
                     }
                     error?.let { Panel(color = Tone.badWash) { Text(it); Spacer(Modifier.height(12.dp)); Btn("Try again", { attempt++ }, look = Look.LIGHT) } }
@@ -282,13 +305,13 @@ private fun TranscriptTool(m: AppModel, v: VideoInfo) {
             items(shown) { c ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                     if (times) Text(clock(c.start), Modifier.clip(Pill).clickable(role = Role.Button, onClickLabel = "Play from here") { m.p.openUrl("https://youtu.be/${v.id}?t=${c.start.toInt()}") }.width(62.dp), color = Tone.accentText, style = LocalType.current.label)
-                    SelectionContainer(Modifier.weight(1f)) { Text(highlight(c.text, find.trim())) }
+                    SelectionContainer(Modifier.weight(1f)) { Text(highlight(c.text, find.trim(), Tone.wash)) }
                 }
             }
         }
         if (!cues.isNullOrEmpty()) ActionBar {
             val c = cues!!
-            Btn("Copy", { m.copy(Captions.txt(c, times), "Transcript") }, Modifier.weight(1.3f), Icons.Copy)
+            Btn("Copy", { m.copy(Captions.txt(c, times), "Transcript") }, Modifier.weight(1.7f), Icons.Copy)
             Btn("TXT", { m.saveText("$name.txt", Captions.txt(c, times)) }, Modifier.weight(1f), look = Look.LIGHT)
             Btn("SRT", { m.saveText("$name.srt", Captions.srt(c)) }, Modifier.weight(1f), look = Look.LIGHT)
             Btn("VTT", { m.saveText("$name.vtt", Captions.vtt(c)) }, Modifier.weight(1f), look = Look.LIGHT)
@@ -296,11 +319,11 @@ private fun TranscriptTool(m: AppModel, v: VideoInfo) {
     }
 }
 
-private fun highlight(text: String, q: String) = buildAnnotatedString {
+private fun highlight(text: String, q: String, mark: Color) = buildAnnotatedString {
     var i = 0
     while (q.isNotEmpty()) {
         val at = text.indexOf(q, i, true); if (at < 0) break
-        append(text.substring(i, at)); withStyle(SpanStyle(background = Tone.peach)) { append(text.substring(at, at + q.length)) }; i = at + q.length
+        append(text.substring(i, at)); withStyle(SpanStyle(background = mark)) { append(text.substring(at, at + q.length)) }; i = at + q.length
     }
     append(text.substring(i))
 }

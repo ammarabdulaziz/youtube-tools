@@ -22,11 +22,11 @@ tasks.test {
 
 compose.desktop.application {
     mainClass = "app.yttools.desktop.MainKt"
-    jvmArgs += listOf("-Xmx512m", "-Dapple.awt.application.appearance=NSAppearanceNameAqua")
+    jvmArgs += listOf("-Xmx512m", "-Dapple.awt.application.appearance=system")
     nativeDistributions {
         targetFormats(TargetFormat.Dmg)
         packageName = "YouTube Tools"
-        packageVersion = "1.0.0"
+        packageVersion = "1.1.0"
         modules("jdk.unsupported", "jdk.crypto.ec", "java.instrument")
         macOS {
             bundleID = "app.yttools.desktop"

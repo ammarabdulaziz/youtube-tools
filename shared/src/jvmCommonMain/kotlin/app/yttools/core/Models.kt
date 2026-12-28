@@ -106,6 +106,9 @@ enum class JobStatus { QUEUED, RUNNING, DONE, FAILED, CANCELLED }
     val active get() = status == JobStatus.QUEUED || status == JobStatus.RUNNING
 }
 
+/** AUTO follows the phone or the Mac. */
+@Serializable enum class Theme(val label: String) { AUTO("Automatic"), LIGHT("Light"), DARK("Dark") }
+
 @Serializable data class Settings(
     val parallel: Int = 2,
     val embedInfo: Boolean = true,
@@ -115,6 +118,7 @@ enum class JobStatus { QUEUED, RUNNING, DONE, FAILED, CANCELLED }
     val container: String = "mp4",
     val audioFormat: String = "mp3",
     val audioQuality: String = "320K",
+    val theme: Theme = Theme.AUTO,
 )
 
 @Serializable data class Saved(val settings: Settings = Settings(), val jobs: List<Job> = emptyList(), val recents: List<ListItem> = emptyList())

@@ -32,7 +32,7 @@ If downloads start failing, open Settings and choose **Check for update**. YouTu
 | `androidApp` | Android storage, sharing, background service, bundled engine |
 | `desktopApp` | Mac window, file dialogs, engine setup |
 
-Colors, type and backdrop are in `shared/src/jvmCommonMain/kotlin/app/yttools/ui/Theme.kt`.
+Colors, type and grain are in `shared/src/jvmCommonMain/kotlin/app/yttools/ui/Theme.kt`, and the drawings are in `Art.kt` next to it. The app follows the system's light or dark mode unless Settings says otherwise.
 
 ## Build
 
@@ -45,4 +45,4 @@ Colors, type and backdrop are in `shared/src/jvmCommonMain/kotlin/app/yttools/ui
 
 The APK is signed with the building machine's debug key unless `keystore.properties` exists. Updates must be signed with the same key, or Android asks you to uninstall first.
 
-Built with [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org), [youtubedl-android](https://github.com/yausername/youtubedl-android) and Compose Multiplatform. Font: Urbanist (OFL). Icons: Lucide (ISC).
+Built with [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org), [youtubedl-android](https://github.com/yausername/youtubedl-android) and Compose Multiplatform. Font: Roboto (OFL). Icons: Lucide (ISC).

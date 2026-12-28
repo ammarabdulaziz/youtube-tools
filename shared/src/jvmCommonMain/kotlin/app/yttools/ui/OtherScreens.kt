@@ -10,7 +10,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -27,9 +29,8 @@ fun ListingScreen(m: AppModel, page: Page.Listing) {
     var fmt by remember { mutableStateOf(m.settings.audioFormat) }
     var find by remember { mutableStateOf("") }
     val shown = l.items.filter { it.title.contains(find.trim(), true) }
-    val pad = if (LocalWide.current) 32.dp else 18.dp
     Column(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = pad, end = pad, top = if (LocalWide.current) 34.dp else 14.dp, bottom = 20.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = edge, end = edge, top = topEdge, bottom = 20.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                     BackBar(m) {
@@ -50,7 +51,7 @@ fun ListingScreen(m: AppModel, page: Page.Listing) {
             }
             items(shown, key = { it.id }) { v ->
                 val on = v.id in picked
-                VideoRow(v, Modifier.padding(vertical = 2.dp).clip(Inner).background(if (on) Tone.panel.copy(alpha = 0.86f) else androidx.compose.ui.graphics.Color.Transparent).clickable(role = Role.Checkbox) { if (on) picked.remove(v.id) else picked.add(v.id) }.semantics { toggleableState = ToggleableState(on) }) { Check(on) }
+                VideoRow(v, Modifier.padding(vertical = 2.dp).clip(Inner).background(if (on) Tone.panel else androidx.compose.ui.graphics.Color.Transparent).clickable(role = Role.Checkbox) { if (on) picked.remove(v.id) else picked.add(v.id) }.semantics { toggleableState = ToggleableState(on) }) { Check(on) }
             }
         }
         ActionBar {
@@ -65,8 +66,7 @@ fun ListingScreen(m: AppModel, page: Page.Listing) {
 
 @Composable
 fun QueueScreen(m: AppModel) {
-    val pad = if (LocalWide.current) 32.dp else 18.dp
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = pad, end = pad, top = if (LocalWide.current) 34.dp else 14.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = edge, end = edge, top = topEdge, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Column(Modifier.padding(bottom = 6.dp)) {
                 Text("Downloads", style = LocalType.current.display)
@@ -76,12 +76,11 @@ fun QueueScreen(m: AppModel) {
                 }
             }
         }
-        if (m.jobs.isEmpty()) item { Panel { Empty(Icons.Download, "Nothing here yet", if (m.p.desktop) "Open a video and choose a format." else "Open a video and choose a format. Downloads keep going when you leave the app.") { Btn("Paste a link", { m.home() }) } } }
+        if (m.jobs.isEmpty()) item { Feature("Nothing here yet", if (m.p.desktop) "Open a video and choose a format." else "Open a video and choose a format. Downloads keep going when you leave the app.", true, { PhoneAndArrow(it) }) { Btn("Paste a link", { m.home() }, look = Look.ACCENT) } }
         items(m.jobs, key = { it.id }) { JobCard(m, it) }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun JobCard(m: AppModel, j: Job) = Panel(padding = 12.dp) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -91,20 +90,21 @@ private fun JobCard(m: AppModel, j: Job) = Panel(padding = 12.dp) {
         Column(Modifier.weight(1f)) {
             Text(j.spec.title, style = LocalType.current.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(j.spec.summary, style = LocalType.current.small, color = Tone.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (j.status == JobStatus.DONE) Text((if (j.files.size > 1) "${j.files.size} files, " else "Saved, ") + bytesText(j.files.sumOf { it.bytes }), style = LocalType.current.small, color = Tone.soft)
         }
-        if (j.active) IconBtn(Icons.X, "Cancel", { m.cancel(j.id) }, bg = Tone.sunken) else IconBtn(Icons.Trash2, "Remove from list", { m.remove(j.id) }, bg = Tone.sunken)
+        if (j.active) IconBtn(Icons.X, "Cancel", { m.cancel(j.id) }) else IconBtn(Icons.Trash2, "Remove from list", { m.remove(j.id) })
     }
     Spacer(Modifier.height(12.dp))
     when (j.status) {
-        JobStatus.RUNNING -> {
-            Bar(j.progress); Spacer(Modifier.height(7.dp))
-            Row { Text(j.stage, Modifier.weight(1f), style = LocalType.current.small, color = Tone.soft); Text(listOf(j.speed, "${(j.progress * 100).toInt()}%").filter { it.isNotEmpty() }.joinToString("  ·  "), style = LocalType.current.small, color = Tone.soft) }
+        JobStatus.RUNNING -> Row(Modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo(j.progress, 0f..1f) }, verticalAlignment = Alignment.CenterVertically) {
+            Dial(j.progress, 72.dp); Spacer(Modifier.width(16.dp))
+            Column { Text("${(j.progress * 100).toInt()}%", style = LocalType.current.title); Text(listOf(j.stage, j.speed).filter { it.isNotEmpty() }.joinToString("  ·  "), style = LocalType.current.small, color = Tone.soft) }
         }
         JobStatus.QUEUED -> Text("Waiting", style = LocalType.current.small, color = Tone.soft)
-        JobStatus.DONE -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Tag((if (j.files.size > 1) "${j.files.size} files  " else "Saved  ") + bytesText(j.files.sumOf { it.bytes }), Tone.goodWash, Tone.good)
-            j.files.firstOrNull()?.let { f -> Btn(if (m.p.desktop) "Show" else "Open", { m.openFile(f) }, icon = if (m.p.desktop) Icons.FolderOpen else Icons.Play, look = Look.SUNKEN) }
-            if (!m.p.desktop) Btn("Share", { m.p.share(j.files) }, icon = Icons.Share2, look = Look.SUNKEN)
+        JobStatus.DONE -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val even = if (m.p.desktop) Modifier else Modifier.weight(1f)
+            j.files.firstOrNull()?.let { f -> Btn(if (m.p.desktop) "Show" else "Open", { m.openFile(f) }, even, icon = if (m.p.desktop) Icons.FolderOpen else Icons.Play, look = Look.SUNKEN) }
+            if (!m.p.desktop) Btn("Share", { m.p.share(j.files) }, even, icon = Icons.Share2, look = Look.SUNKEN)
         }
         JobStatus.FAILED, JobStatus.CANCELLED -> {
             if (j.error != null) { Text(j.error, color = Tone.bad, style = LocalType.current.small); Spacer(Modifier.height(10.dp)) }
@@ -120,7 +120,7 @@ fun ConvertScreen(m: AppModel) {
     val f = m.localFile
     val probe = m.localProbe
     if (f == null || probe == null) return Frame(m, "Convert a file", "Change the format, shrink it, or cut it down. Nothing leaves this device.") {
-        Panel { Empty(Icons.FileVideo, "Choose a video or audio file", "MP4, MOV, MKV, MP3, WAV and most other formats.") { Btn("Choose file", { m.pickMedia() }, icon = Icons.FolderOpen, busy = m.picking) } }
+        Feature("Choose a video or audio file", "MP4, MOV, MKV, MP3, WAV and most other formats.", false, { PhoneAndWatch(it) }) { Btn("Choose file", { m.pickMedia() }, icon = Icons.FolderOpen, busy = m.picking) }
     }
     var target by remember(f) { mutableStateOf(if (probe.hasVideo) "mp4" else "mp3") }
     var size by remember(f) { mutableStateOf(Size.MEDIUM) }
@@ -143,7 +143,7 @@ fun ConvertScreen(m: AppModel) {
                     Text(f.name, style = LocalType.current.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(clock(probe.duration), "${probe.width} × ${probe.height}".takeIf { probe.hasVideo }, bytesText(probe.bytes)).joinToString("  ·  "), style = LocalType.current.small, color = Tone.soft)
                 }
-                IconBtn(Icons.X, "Choose a different file", { m.clearLocal() }, bg = Tone.sunken)
+                IconBtn(Icons.X, "Choose a different file", { m.clearLocal() })
             }
         }
         Panel {
@@ -163,6 +163,7 @@ fun ConvertScreen(m: AppModel) {
 @Composable
 fun SettingsScreen(m: AppModel) = Frame(m, "Settings") {
     val s = m.settings
+    Panel { Group("Appearance") { Choices(Theme.entries.toList(), s.theme, { it.label }) { x -> m.change { copy(theme = x) } } } }
     Panel {
         Text("Download engine", style = LocalType.current.heading)
         Text(when (val e = m.engineState) { is EngineState.Ready -> "yt-dlp ${e.version}"; is EngineState.Broken -> e.message; else -> "Starting" }, color = Tone.soft)

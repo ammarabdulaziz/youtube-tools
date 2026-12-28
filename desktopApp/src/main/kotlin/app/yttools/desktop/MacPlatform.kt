@@ -20,7 +20,7 @@ class MacPlatform(private val home: File = File(System.getProperty("user.home"))
     override val workDir = File(home, "Library/Caches/YouTube Tools")
     private val saveDir = File(home, "Downloads/YouTube Tools")
     override val saveLocation = "Downloads/YouTube Tools"
-    override val appVersion = "1.0.0"
+    override val appVersion = "1.1.0"
     override val engineAsset = "yt-dlp_macos.zip"
 
     private val engineDir get() = File(dataDir, "engine")

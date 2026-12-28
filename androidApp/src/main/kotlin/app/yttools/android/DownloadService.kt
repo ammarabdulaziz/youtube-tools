@@ -36,7 +36,7 @@ class DownloadService : Service() {
         val jobs = (application as ToolsApp).model.jobs.filter { it.active }
         val running = jobs.firstOrNull { it.status == JobStatus.RUNNING }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat).setColor(0xFFFC7830.toInt()).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
+        return Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_stat).setColor(0xFFE66E6E.toInt()).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
             .setContentTitle(running?.spec?.title ?: "Getting ready")
             .setContentText(listOfNotNull(running?.stage, running?.speed?.ifEmpty { null }, "${jobs.size - 1} more".takeIf { jobs.size > 1 }).joinToString("  ·  "))
             .setProgress(100, ((running?.progress ?: 0f) * 100).toInt(), running == null).build()
