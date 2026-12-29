@@ -46,3 +46,9 @@ Colors, type and grain are in `shared/src/jvmCommonMain/kotlin/app/yttools/ui/Th
 The APK is signed with the building machine's debug key unless `keystore.properties` exists. Updates must be signed with the same key, or Android asks you to uninstall first.
 
 Built with [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org), [youtubedl-android](https://github.com/yausername/youtubedl-android) and Compose Multiplatform. Font: Roboto (OFL). Icons: Lucide (ISC).
+
+## License
+
+The code is under the [MIT License](LICENSE). The font and icons keep their own licenses, in `licenses/`.
+
+The Android app includes youtubedl-android, which is under GPL-3.0. If you share a built APK, the GPL's terms apply to it as a whole.
